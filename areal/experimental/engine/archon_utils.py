@@ -325,6 +325,15 @@ def prepare_training_config(
         ac_config=ac_config,
         logger=logger,
     )
+    # FP8 blockwise training is incompatible with torch.compile:
+    # 2D scales from blockwise FP8 are not supported by the _scaled_mm meta registration.
+    if config.archon.fp8_config.mode != "disabled" and enable_compile:
+        logger.warning(
+            "FP8 blockwise training is incompatible with torch.compile. "
+            "Disabling torch.compile."
+        )
+        enable_compile = False
+        config.archon.enable_compile = False
     if config.archon.use_deterministic_algorithms:
         setup_deterministic_mode(ac_config, enable_compile, logger)
     force_pad_to_maximum(
